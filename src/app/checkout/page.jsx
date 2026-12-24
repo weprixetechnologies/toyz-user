@@ -130,6 +130,11 @@ function CheckoutContent() {
     try {
       const saved = JSON.parse(localStorage.getItem('selected_offer_ids') || '[]');
       setSelectedOfferIds(Array.isArray(saved) ? saved.map(String) : []);
+      const savedCoupon = localStorage.getItem('applied_coupon_code') || '';
+      if (savedCoupon) {
+        setCouponCode(savedCoupon);
+        setAppliedCoupon(savedCoupon);
+      }
     } catch (e) {
       setSelectedOfferIds([]);
     }

@@ -120,18 +120,28 @@ async function _fetch(endpoint, options = {}, _retry = false) {
     delete cleanHeaders.authorization;
   }
 
+  const method = (options.method ?? 'GET').toUpperCase();
+  const hasBody = options.body !== undefined;
+  const needsGuestToken =
+    endpoint.includes('/cart') ||
+    endpoint.includes('/checkout') ||
+    endpoint.includes('/orders') ||
+    endpoint.includes('/shipping');
+
+  // Avoid sending Content-Type or x-guest-token on public GET requests
+  // so browsers treat them as simple CORS requests (no extra OPTIONS preflight).
   const headers = {
-    'Content-Type': 'application/json',
+    ...(hasBody || (method !== 'GET' && method !== 'HEAD') ? { 'Content-Type': 'application/json' } : {}),
     ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
-    ...(guestToken ? { 'x-guest-token': guestToken } : {}),
+    ...(guestToken && needsGuestToken ? { 'x-guest-token': guestToken } : {}),
     ...cleanHeaders,
   };
 
   const config = {
-    method: options.method ?? 'GET',
+    method,
     headers,
     signal: options.signal,
-    ...(options.body !== undefined
+    ...(hasBody
       ? { body: typeof options.body === 'string' ? options.body : JSON.stringify(options.body) }
       : {}),
   };

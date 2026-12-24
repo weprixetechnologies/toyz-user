@@ -6,9 +6,62 @@ import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
-import { ShoppingCart, Heart, User, Search, Menu, X, Gift, Truck, Star, Phone, ArrowRight, ArrowLeft, Flame, Sparkles, Zap, Tag } from 'lucide-react';
+import { ShoppingCart, Heart, User, Search, Menu, X, Gift, Truck, Star, Phone, ArrowRight, ArrowLeft, Flame, Sparkles, Zap, Tag, ChevronDown, Mail, ShieldCheck, BookOpen, Image as ImageIcon } from 'lucide-react';
 import { api } from '../lib/api';
 import Image from 'next/image';
+
+const DEFAULT_LEFT_MENU = [
+  { id: 'lm-home', label: 'Home', url: '/', target: '_self', enabled: true, icon: 'none', children: [] },
+  { id: 'lm-shop', label: 'Shop', url: '/products', target: '_self', enabled: true, icon: 'none', children: [] },
+  { id: 'lm-categories', label: 'Categories', url: '/categories', target: '_self', enabled: true, icon: 'none', children: [] },
+  { id: 'lm-offers', label: 'Offers', url: '/offers', target: '_self', enabled: true, icon: 'none', children: [] },
+  { id: 'lm-gallery', label: 'Gallery', url: '/gallery', target: '_self', enabled: true, icon: 'none', children: [] },
+  { id: 'lm-blogs', label: 'Blogs', url: '/blogs', target: '_self', enabled: true, icon: 'none', children: [] },
+];
+
+const DEFAULT_RIGHT_MENU = [
+  { id: 'rm-contact', label: 'Contact Us', url: 'tel:+919999999999', target: '_self', enabled: true, icon: 'phone', children: [] },
+];
+
+function renderMenuIcon(iconName) {
+  switch (iconName) {
+    case 'phone': return <Phone size={14} className="text-[#1877F2] shrink-0" aria-hidden="true" />;
+    case 'mail': return <Mail size={14} className="text-[#F51F2D] shrink-0" aria-hidden="true" />;
+    case 'tag': return <Tag size={14} className="text-[#F51F2D] shrink-0" aria-hidden="true" />;
+    case 'sparkles': return <Sparkles size={14} className="text-amber-500 shrink-0" aria-hidden="true" />;
+    case 'gift': return <Gift size={14} className="text-emerald-600 shrink-0" aria-hidden="true" />;
+    case 'shield': return <ShieldCheck size={14} className="text-indigo-600 shrink-0" aria-hidden="true" />;
+    case 'image': return <ImageIcon size={14} className="text-sky-600 shrink-0" aria-hidden="true" />;
+    case 'book': return <BookOpen size={14} className="text-slate-600 shrink-0" aria-hidden="true" />;
+    default: return null;
+  }
+}
+
+function isExternalHref(url = '') {
+  return /^(https?:|tel:|mailto:)/i.test(String(url).trim());
+}
+
+function NavLinkOrAnchor({ href, target, className, onClick, children }) {
+  const safeHref = String(href || '').trim() || '#';
+  if (isExternalHref(safeHref) || target === '_blank') {
+    return (
+      <a
+        href={safeHref}
+        target={target === '_blank' ? '_blank' : undefined}
+        rel={target === '_blank' ? 'noopener noreferrer' : undefined}
+        onClick={onClick}
+        className={className}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={safeHref} onClick={onClick} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 export default function Navbar() {
   const router = useRouter();
@@ -22,6 +75,9 @@ export default function Navbar() {
   const [showSearchDropdown, setShowSearchDropdown] = useState(false);
   const searchRef = useRef(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openDropdownId, setOpenDropdownId] = useState(null);
+  const [mobileExpandedIds, setMobileExpandedIds] = useState({});
+  const navBarRef = useRef(null);
   const [searchFocused, setSearchFocused] = useState(false);
   const [headerData, setHeaderData] = useState({
     logo_url: '',
@@ -35,7 +91,9 @@ export default function Navbar() {
       shipping_text: 'Free Shipping on Orders Above ₹999',
       discount_text: 'Get 10% OFF on First Order | Use Code: TOY10',
       returns_text: 'Easy Returns | 100% Original Products'
-    }
+    },
+    left_menu: DEFAULT_LEFT_MENU,
+    right_menu: DEFAULT_RIGHT_MENU
   });
   const [loadingLogo, setLoadingLogo] = useState(true);
   const [logoError, setLogoError] = useState(false);
@@ -113,9 +171,21 @@ export default function Navbar() {
       if (searchRef.current && !searchRef.current.contains(e.target)) {
         setShowSearchDropdown(false);
       }
+      if (navBarRef.current && !navBarRef.current.contains(e.target)) {
+        setOpenDropdownId(null);
+      }
+    };
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setOpenDropdownId(null);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   const handleSearch = (e) => {
@@ -346,7 +416,7 @@ export default function Navbar() {
                     >
                       <div className="w-12 h-12 relative flex-shrink-0 bg-gray-100 rounded overflow-hidden">
                         {product.primary_image ? (
-                          <Image src={product.primary_image} alt={product.name} fill className="object-cover" />
+                          <Image src={product.primary_image} alt={product.name} fill sizes="48px" className="object-cover" />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center text-gray-400">
                             <ShoppingCart size={16} />
@@ -431,36 +501,145 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Bottom Category Bar */}
-      <div className="hidden md:block border-t border-gray-100 bg-gray-50/50">
-        <div className="max-w-7xl mx-auto px-4 flex items-center gap-8 py-2.5">
-          <Link href="/" className={`text-sm font-bold transition ${pathname === '/' ? 'text-[#F51F2D]' : 'text-gray-800 hover:text-[#F51F2D]'}`}>Home</Link>
-          <Link href="/products" className={`text-sm font-bold transition ${pathname?.startsWith('/products') ? 'text-[#F51F2D]' : 'text-gray-800 hover:text-[#F51F2D]'}`}>Shop</Link>
-          <Link href="/categories" className={`text-sm font-bold transition ${pathname?.startsWith('/categories') ? 'text-[#F51F2D]' : 'text-gray-800 hover:text-[#F51F2D]'}`}>Categories</Link>
-          <Link href="/offers" className={`text-sm font-bold transition ${pathname?.startsWith('/offers') ? 'text-[#F51F2D]' : 'text-gray-800 hover:text-[#F51F2D]'}`}>Offers</Link>
-          <Link href="/blogs" className={`text-sm font-bold transition ${pathname?.startsWith('/blogs') ? 'text-[#F51F2D]' : 'text-gray-800 hover:text-[#F51F2D]'}`}>Blogs</Link>
+      {/* Bottom Dynamic Menu Bar (Left & Right Menus with Dropdowns) */}
+      {(() => {
+        const leftItems = (Array.isArray(headerData.left_menu) ? headerData.left_menu : DEFAULT_LEFT_MENU)
+          .filter((item) => item && item.enabled !== false && item.label);
+        const rightItems = (Array.isArray(headerData.right_menu) ? headerData.right_menu : DEFAULT_RIGHT_MENU)
+          .filter((item) => item && item.enabled !== false && item.label);
 
-          <div className="ml-auto flex items-center gap-6">
-            {isReseller && (
-              <Link href="/reseller" className="relative flex items-center gap-1.5 text-sm font-black text-emerald-800 px-4 py-1.5 rounded-full overflow-hidden group shadow-sm hover:shadow-md transition-all hover:scale-105">
-                {/* Moving Gradient Border Layer */}
-                <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 via-green-300 to-emerald-400 animate-moving-gradient"></div>
+        const isItemActive = (url = '') => {
+          if (!url || url === '#' || isExternalHref(url)) return false;
+          if (url === '/') return pathname === '/';
+          return pathname === url || pathname?.startsWith(`${url}/`);
+        };
 
-                {/* 20% Opacity Fill Layer */}
-                <div className="absolute inset-[2px] bg-white rounded-full"></div>
-                <div className="absolute inset-[2px] bg-emerald-500/20 rounded-full"></div>
+        const renderDesktopItem = (item, align = 'left') => {
+          const activeChildren = Array.isArray(item.children)
+            ? item.children.filter((c) => c && c.enabled !== false && c.label)
+            : [];
+          const hasDropdown = activeChildren.length > 0;
+          const isOpen = openDropdownId === item.id;
+          const active = isItemActive(item.url) || activeChildren.some((c) => isItemActive(c.url));
+          const linkClass = `inline-flex items-center gap-1.5 text-sm font-bold transition whitespace-nowrap ${
+            active ? 'text-[#F51F2D]' : 'text-gray-800 hover:text-[#F51F2D]'
+          }`;
 
-                <Gift size={14} className="relative z-10 text-emerald-600 group-hover:rotate-12 transition-transform" />
-                <span className="relative z-10 tracking-wide uppercase text-[11px]">Reseller Panel</span>
-              </Link>
-            )}
-            <a href="tel:+919999999999" className="flex items-center gap-1.5 text-sm font-bold text-gray-800 hover:text-[#F51F2D] transition">
-              <Phone size={14} className="text-[#1877F2]" />
-              Contact Us
-            </a>
+          if (!hasDropdown) {
+            return (
+              <NavLinkOrAnchor key={item.id} href={item.url} target={item.target} className={linkClass}>
+                {renderMenuIcon(item.icon)}
+                <span>{item.label}</span>
+              </NavLinkOrAnchor>
+            );
+          }
+
+          return (
+            <div
+              key={item.id}
+              className="relative group"
+              onMouseEnter={() => setOpenDropdownId(item.id)}
+              onMouseLeave={() => setOpenDropdownId((prev) => (prev === item.id ? null : prev))}
+            >
+              <div className="inline-flex items-center gap-0.5">
+                {item.url && item.url !== '#' ? (
+                  <NavLinkOrAnchor
+                    href={item.url}
+                    target={item.target}
+                    onClick={() => setOpenDropdownId(null)}
+                    className={linkClass}
+                  >
+                    {renderMenuIcon(item.icon)}
+                    <span>{item.label}</span>
+                  </NavLinkOrAnchor>
+                ) : (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-haspopup="menu"
+                    onClick={() => setOpenDropdownId((prev) => (prev === item.id ? null : item.id))}
+                    className={linkClass}
+                  >
+                    {renderMenuIcon(item.icon)}
+                    <span>{item.label}</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  aria-label={`Toggle ${item.label} dropdown`}
+                  aria-expanded={isOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setOpenDropdownId((prev) => (prev === item.id ? null : item.id))}
+                  className="p-0.5 text-gray-500 hover:text-[#F51F2D] transition"
+                >
+                  <ChevronDown
+                    size={14}
+                    className={`transition-transform duration-150 ${isOpen ? 'rotate-180 text-[#F51F2D]' : ''}`}
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
+
+              {/* Dropdown Panel */}
+              <div
+                role="menu"
+                className={`absolute top-full pt-2 z-50 min-w-[210px] max-w-[280px] transition-all duration-150 ${
+                  align === 'right' ? 'right-0' : 'left-0'
+                } ${
+                  isOpen
+                    ? 'opacity-100 visible translate-y-0 pointer-events-auto'
+                    : 'opacity-0 invisible -translate-y-1 pointer-events-none'
+                }`}
+              >
+                <div className="bg-white border border-gray-200 rounded-xl shadow-xl py-1.5 overflow-hidden">
+                  {activeChildren.map((child) => (
+                    <NavLinkOrAnchor
+                      key={child.id}
+                      href={child.url}
+                      target={child.target}
+                      onClick={() => setOpenDropdownId(null)}
+                      className={`block px-4 py-2 text-sm font-semibold transition ${
+                        isItemActive(child.url)
+                          ? 'bg-red-50 text-[#F51F2D]'
+                          : 'text-gray-700 hover:bg-gray-50 hover:text-[#F51F2D]'
+                      }`}
+                    >
+                      {child.label}
+                    </NavLinkOrAnchor>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        };
+
+        return (
+          <div ref={navBarRef} className="hidden md:block border-t border-gray-100 bg-gray-50/50">
+            <div className="max-w-7xl mx-auto px-4 flex items-center gap-7 py-2.5">
+              {/* Left Menu */}
+              <nav aria-label="Primary navigation" className="flex items-center gap-7 flex-wrap">
+                {leftItems.map((item) => renderDesktopItem(item, 'left'))}
+              </nav>
+
+              {/* Right Menu */}
+              <div className="ml-auto flex items-center gap-6">
+                {isReseller && (
+                  <Link href="/reseller" className="relative flex items-center gap-1.5 text-sm font-black text-emerald-800 px-4 py-1.5 rounded-full overflow-hidden group shadow-sm hover:shadow-md transition-all hover:scale-105">
+                    <div className="absolute inset-0 bg-gradient-to-r from-emerald-400 via-green-300 to-emerald-400 animate-moving-gradient"></div>
+                    <div className="absolute inset-[2px] bg-white rounded-full"></div>
+                    <div className="absolute inset-[2px] bg-emerald-500/20 rounded-full"></div>
+                    <Gift size={14} className="relative z-10 text-emerald-600 group-hover:rotate-12 transition-transform" />
+                    <span className="relative z-10 tracking-wide uppercase text-[11px]">Reseller Panel</span>
+                  </Link>
+                )}
+                <nav aria-label="Secondary navigation" className="flex items-center gap-6">
+                  {rightItems.map((item) => renderDesktopItem(item, 'right'))}
+                </nav>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
+        );
+      })()}
 
       {/* Mobile Menu Dropdown */}
       {menuOpen && (
@@ -501,7 +680,7 @@ export default function Navbar() {
                       >
                         <div className="w-10 h-10 relative flex-shrink-0 bg-gray-100 rounded overflow-hidden">
                           {product.primary_image ? (
-                            <Image src={product.primary_image} alt={product.name} fill className="object-cover" />
+                            <Image src={product.primary_image} alt={product.name} fill sizes="40px" className="object-cover" />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center text-gray-400">
                               <ShoppingCart size={12} />
@@ -530,13 +709,107 @@ export default function Navbar() {
               </div>
             )}
           </div>
-          <nav className="flex flex-col gap-3 font-bold text-gray-800">
-            <Link href="/" onClick={() => setMenuOpen(false)} className={pathname === '/' ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'}>Home</Link>
-            <Link href="/products" onClick={() => setMenuOpen(false)} className={pathname?.startsWith('/products') ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'}>Shop</Link>
-            <Link href="/categories" onClick={() => setMenuOpen(false)} className={pathname?.startsWith('/categories') ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'}>Categories</Link>
-            <Link href="/offers" onClick={() => setMenuOpen(false)} className={pathname?.startsWith('/offers') ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'}>Offers</Link>
-            <Link href="/blogs" onClick={() => setMenuOpen(false)} className={pathname?.startsWith('/blogs') ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'}>Blogs</Link>
-            <Link href="/contact" onClick={() => setMenuOpen(false)} className={pathname?.startsWith('/contact') ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'}>Contact Us</Link>
+          <nav className="flex flex-col gap-2 font-bold text-gray-800">
+            {[
+              ...(Array.isArray(headerData.left_menu) ? headerData.left_menu : DEFAULT_LEFT_MENU),
+              ...(Array.isArray(headerData.right_menu) ? headerData.right_menu : DEFAULT_RIGHT_MENU),
+            ]
+              .filter((item) => item && item.enabled !== false && item.label)
+              .map((item) => {
+                const activeChildren = Array.isArray(item.children)
+                  ? item.children.filter((c) => c && c.enabled !== false && c.label)
+                  : [];
+                const isExpanded = Boolean(mobileExpandedIds[item.id]);
+                const isActive =
+                  item.url && item.url !== '#' && !isExternalHref(item.url)
+                    ? item.url === '/'
+                      ? pathname === '/'
+                      : pathname?.startsWith(item.url)
+                    : false;
+
+                if (activeChildren.length === 0) {
+                  return (
+                    <NavLinkOrAnchor
+                      key={item.id}
+                      href={item.url}
+                      target={item.target}
+                      onClick={() => setMenuOpen(false)}
+                      className={`inline-flex items-center gap-2 py-1 ${
+                        isActive ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'
+                      }`}
+                    >
+                      {renderMenuIcon(item.icon)}
+                      <span>{item.label}</span>
+                    </NavLinkOrAnchor>
+                  );
+                }
+
+                return (
+                  <div key={item.id} className="border-b border-gray-100 pb-2">
+                    <div className="flex items-center justify-between">
+                      {item.url && item.url !== '#' ? (
+                        <NavLinkOrAnchor
+                          href={item.url}
+                          target={item.target}
+                          onClick={() => setMenuOpen(false)}
+                          className={`inline-flex items-center gap-2 py-1 ${
+                            isActive ? 'text-[#F51F2D]' : 'hover:text-[#F51F2D]'
+                          }`}
+                        >
+                          {renderMenuIcon(item.icon)}
+                          <span>{item.label}</span>
+                        </NavLinkOrAnchor>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setMobileExpandedIds((prev) => ({
+                              ...prev,
+                              [item.id]: !prev[item.id],
+                            }))
+                          }
+                          className="inline-flex items-center gap-2 py-1 text-left hover:text-[#F51F2D]"
+                        >
+                          {renderMenuIcon(item.icon)}
+                          <span>{item.label}</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Toggle ${item.label} submenu`}
+                        aria-expanded={isExpanded}
+                        onClick={() =>
+                          setMobileExpandedIds((prev) => ({
+                            ...prev,
+                            [item.id]: !prev[item.id],
+                          }))
+                        }
+                        className="p-1.5 text-gray-500 hover:text-[#F51F2D]"
+                      >
+                        <ChevronDown
+                          size={16}
+                          className={`transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+                    </div>
+                    {isExpanded && (
+                      <div className="ml-4 mt-1 flex flex-col gap-2 border-l-2 border-gray-200 pl-3 font-semibold text-sm text-gray-700">
+                        {activeChildren.map((child) => (
+                          <NavLinkOrAnchor
+                            key={child.id}
+                            href={child.url}
+                            target={child.target}
+                            onClick={() => setMenuOpen(false)}
+                            className="hover:text-[#F51F2D] py-0.5"
+                          >
+                            {child.label}
+                          </NavLinkOrAnchor>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
           </nav>
         </div>
       )}

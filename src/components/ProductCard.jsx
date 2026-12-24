@@ -47,10 +47,21 @@ function ProductCard({ product, priority = false, forceReseller = false }) {
     e.preventDefault();
     e.stopPropagation();
     if (isOutOfStock) return;
-    const res = await addToCart(product.id, moq);
+
+    // Immediate optimistic button feedback before backend round-trip
+    setAdded(true);
+    const res = await addToCart(product.id, moq, null, {
+      name: product.name,
+      slug: product.slug || product.id,
+      image: product.primary_image || product.image || product.images?.[0]?.url || null,
+      unit_price: displayPrice,
+    });
+
     if (res?.success) {
-      setAdded(true);
-      setTimeout(() => setAdded(false), 2000);
+      setTimeout(() => setAdded(false), 1800);
+    } else {
+      // Revert immediately if backend rejected
+      setAdded(false);
     }
   };
 

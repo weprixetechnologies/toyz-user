@@ -149,3 +149,14 @@ h1, h2, h3, h4, h5, h6, .font-heading {
   will-change: transform;
 }
 
+/* Native Gallery Lightbox Dialog Backdrop */
+dialog.gallery-lightbox::backdrop {
+  background-color: rgba(2, 6, 23, 0.85);
+  backdrop-filter: blur(6px);
+}
+
+/* Display heading override for bold geometric sans sections */
+.font-display-sans {
+  font-family: var(--font-montserrat), sans-serif !important;
+}
+

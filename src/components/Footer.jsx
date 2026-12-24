@@ -96,10 +96,15 @@ export default function Footer() {
       // Check cached footer config in sessionStorage for faster navigation
       try {
         const cached = sessionStorage.getItem('ecom_footer_config');
+        const cachedAt = Number(sessionStorage.getItem('ecom_footer_config_ts') || 0);
         if (cached) {
           const parsed = JSON.parse(cached);
           if (parsed && typeof parsed === 'object') {
             setFooterData(parsed);
+            // Skip network re-fetch if cache is fresh (< 5 min)
+            if (cachedAt && Date.now() - cachedAt < 5 * 60 * 1000) {
+              return;
+            }
           }
         }
       } catch (_) { }
@@ -123,6 +128,7 @@ export default function Footer() {
           setFooterData(res.data);
           try {
             sessionStorage.setItem('ecom_footer_config', JSON.stringify(res.data));
+            sessionStorage.setItem('ecom_footer_config_ts', String(Date.now()));
           } catch (_) { }
         }
       } catch (err) {

@@ -26,20 +26,37 @@ export async function POST(request) {
     const path = searchParams.get('path') || body?.path;
     const tag = searchParams.get('tag') || body?.tag;
 
-    // Purge the global policies tag and directory page
-    revalidateTag('policies');
-    revalidatePath('/policies', 'page');
-    revalidatePath('/privacy', 'page');
-    revalidatePath('/terms', 'page');
-    revalidatePath('/refund', 'page');
-    revalidatePath('/refund-policy', 'page');
-    revalidatePath('/shipping-policy', 'page');
+    if (tag === 'gallery' || path === '/gallery') {
+      revalidateTag('gallery');
+      revalidatePath('/gallery', 'page');
+    } else if (tag === 'products' || path?.startsWith('/products')) {
+      revalidateTag('products');
+      revalidatePath('/', 'page');
+      revalidatePath('/products', 'page');
+      if (slug) {
+        revalidateTag(`product-${slug}`);
+        revalidatePath(`/products/${slug}`, 'page');
+      }
+    } else if (tag === 'homepage-reviews' || tag === 'homepage-categories' || path === '/') {
+      revalidateTag('homepage-reviews');
+      revalidateTag('homepage-categories');
+      revalidatePath('/', 'page');
+    } else {
+      // Purge the global policies tag and directory page
+      revalidateTag('policies');
+      revalidatePath('/policies', 'page');
+      revalidatePath('/privacy', 'page');
+      revalidatePath('/terms', 'page');
+      revalidatePath('/refund', 'page');
+      revalidatePath('/refund-policy', 'page');
+      revalidatePath('/shipping-policy', 'page');
+    }
 
     if (tag) {
       revalidateTag(tag);
     }
 
-    if (slug) {
+    if (slug && tag !== 'products' && !path?.startsWith('/products')) {
       revalidateTag(`policy-${slug}`);
       revalidatePath(`/policies/${slug}`, 'page');
     }
@@ -77,11 +94,33 @@ export async function GET(request) {
 
   const slug = searchParams.get('slug');
   const path = searchParams.get('path');
+  const tag = searchParams.get('tag');
 
-  revalidateTag('policies');
-  revalidatePath('/policies', 'page');
+  if (tag === 'gallery' || path === '/gallery') {
+    revalidateTag('gallery');
+    revalidatePath('/gallery', 'page');
+  } else if (tag === 'products' || path?.startsWith('/products')) {
+    revalidateTag('products');
+    revalidatePath('/', 'page');
+    revalidatePath('/products', 'page');
+    if (slug) {
+      revalidateTag(`product-${slug}`);
+      revalidatePath(`/products/${slug}`, 'page');
+    }
+  } else if (tag === 'homepage-reviews' || tag === 'homepage-categories' || path === '/') {
+    revalidateTag('homepage-reviews');
+    revalidateTag('homepage-categories');
+    revalidatePath('/', 'page');
+  } else {
+    revalidateTag('policies');
+    revalidatePath('/policies', 'page');
+  }
 
-  if (slug) {
+  if (tag) {
+    revalidateTag(tag);
+  }
+
+  if (slug && tag !== 'products' && !path?.startsWith('/products')) {
     revalidateTag(`policy-${slug}`);
     revalidatePath(`/policies/${slug}`, 'page');
   }

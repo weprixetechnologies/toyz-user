@@ -17,7 +17,8 @@ export default function CartPage() {
   const { isReseller } = useAuth();
   const [couponCode, setCouponCode] = useState('');
   const [couponMsg, setCouponMsg] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [appliedCoupon, setAppliedCoupon] = useState('');
+  const [applyingCoupon, setApplyingCoupon] = useState(false);
   const [isAuthModalOpen, setAuthModalOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [selectedOfferIds, setSelectedOfferIds] = useState([]);
@@ -32,6 +33,11 @@ export default function CartPage() {
     try {
       const saved = JSON.parse(localStorage.getItem('selected_offer_ids') || '[]');
       setSelectedOfferIds(Array.isArray(saved) ? saved.map(String) : []);
+      const savedCoupon = localStorage.getItem('applied_coupon_code') || '';
+      if (savedCoupon) {
+        setCouponCode(savedCoupon);
+        setAppliedCoupon(savedCoupon);
+      }
     } catch (e) {
       setSelectedOfferIds([]);
     }
@@ -51,26 +57,103 @@ export default function CartPage() {
 
   const handleApplyCoupon = async (e) => {
     e.preventDefault();
-    if (!couponCode.trim()) return;
-    const res = await api.post('/cart/coupon', { code: couponCode.trim() });
-    if (res.success) {
-      setAppliedCoupon(couponCode.trim());
-      setCouponMsg('Coupon applied successfully!');
-    } else {
-      setCouponMsg(res.message || 'Invalid coupon code');
+    const cleaned = couponCode.trim().toUpperCase();
+    if (!cleaned) return;
+    setApplyingCoupon(true);
+    setCouponMsg('');
+
+    try {
+      const ids = isReseller ? [] : selectedOfferIds;
+      const res = await api.post('/cart/coupon', {
+        code: cleaned,
+        selected_offer_ids: ids,
+      });
+
+      const evaluated = res?.data?.summary;
+      const couponObj = evaluated?.applied_coupon;
+
+      if (res.success && couponObj && couponObj.valid !== false && !couponObj.error) {
+        setAppliedCoupon(couponObj.code || cleaned);
+        setCouponCode(couponObj.code || cleaned);
+        if (typeof window !== 'undefined') {
+          localStorage.setItem('applied_coupon_code', couponObj.code || cleaned);
+        }
+        setCouponMsg(
+          `Coupon ${couponObj.code || cleaned} applied! You saved ₹${parseFloat(
+            evaluated.coupon_discount || 0
+          ).toLocaleString('en-IN')}.`
+        );
+        // Immediately reflect updated coupon discount & totals from backend evaluation
+        setOfferEvaluation({
+          ...evaluated,
+          final_subtotal: Math.max(
+            0,
+            parseFloat(evaluated.subtotal || subtotal) - parseFloat(evaluated.total_discount || 0)
+          ),
+        });
+      } else {
+        setAppliedCoupon('');
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('applied_coupon_code');
+        }
+        setCouponMsg(couponObj?.error || res.message || 'Invalid or expired coupon code');
+        if (evaluated) {
+          setOfferEvaluation({
+            ...evaluated,
+            final_subtotal: Math.max(
+              0,
+              parseFloat(evaluated.subtotal || subtotal) - parseFloat(evaluated.offer_discount || 0)
+            ),
+          });
+        }
+      }
+    } finally {
+      setApplyingCoupon(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon('');
+    setCouponCode('');
+    setCouponMsg('');
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('applied_coupon_code');
     }
   };
 
   const items = cart?.items || [];
-  const subtotal = cart?.summary?.subtotal || items.reduce((sum, i) => sum + (parseFloat(i.price || i.unit_price || 0) * (i.qty || 1)), 0);
+  const subtotal =
+    cart?.summary?.subtotal ??
+    items.reduce((sum, i) => sum + parseFloat(i.price || i.unit_price || 0) * (i.qty || 1), 0);
 
   useEffect(() => {
-    if (subtotal <= 0) return;
+    if (subtotal <= 0) {
+      setOfferEvaluation(null);
+      return;
+    }
     const ids = isReseller ? [] : selectedOfferIds;
-    api.post('/offers/validate', { subtotal, selected_offer_ids: ids }).then((res) => {
-      if (res.success) setOfferEvaluation(res.data);
+    const code = isReseller ? undefined : appliedCoupon || undefined;
+    let active = true;
+
+    api.post('/offers/validate', { subtotal, selected_offer_ids: ids, coupon_code: code }).then((res) => {
+      if (!active || !res.success || !res.data) return;
+      setOfferEvaluation(res.data);
+      const couponObj = res.data.applied_coupon;
+      if (code && couponObj && couponObj.valid === false) {
+        setCouponMsg(couponObj.error || 'Coupon is no longer valid for this cart.');
+      } else if (code && couponObj && couponObj.code && res.data.coupon_discount > 0) {
+        setCouponMsg(
+          `Coupon ${couponObj.code} applied! You saved ₹${parseFloat(
+            res.data.coupon_discount || 0
+          ).toLocaleString('en-IN')}.`
+        );
+      }
     });
-  }, [subtotal, selectedOfferIds, isReseller]);
+
+    return () => {
+      active = false;
+    };
+  }, [subtotal, selectedOfferIds, appliedCoupon, isReseller]);
 
   const toggleOffer = (id) => {
     if (isReseller) return;
@@ -257,12 +340,20 @@ export default function CartPage() {
                   disabled={isReseller}
                   className="flex-1 p-2 border border-gray-300 rounded-lg text-xs uppercase focus:outline-none focus:border-sky-500"
                 />
-                <button type="submit" disabled={isReseller} className="bg-slate-900 text-white font-bold text-xs px-3 py-2 rounded-lg hover:bg-sky-600 disabled:bg-gray-300">
-                  Apply
+                <button type="submit" disabled={isReseller || applyingCoupon} className="bg-slate-900 text-white font-bold text-xs px-3 py-2 rounded-lg hover:bg-sky-600 disabled:bg-gray-300">
+                  {applyingCoupon ? '...' : 'Apply'}
                 </button>
               </div>
+              {appliedCoupon && offerEvaluation?.coupon_discount > 0 && (
+                <div className="flex items-center justify-between text-xs bg-emerald-50 border border-emerald-200 text-emerald-700 px-2.5 py-1.5 rounded-lg">
+                  <span className="font-bold font-mono">{appliedCoupon}</span>
+                  <button type="button" onClick={handleRemoveCoupon} className="text-[11px] font-semibold underline hover:text-red-600">
+                    Remove
+                  </button>
+                </div>
+              )}
               {couponMsg && (
-                <p className={`text-xs ${appliedCoupon ? 'text-emerald-600 font-semibold' : 'text-red-600'}`}>{couponMsg}</p>
+                <p className={`text-xs ${appliedCoupon && offerEvaluation?.coupon_discount > 0 ? 'text-emerald-600 font-semibold' : 'text-red-600'}`}>{couponMsg}</p>
               )}
               {isReseller && <p className="text-[10px] text-gray-500 font-bold uppercase">RETAILER: Extra offers and coupons are unavailable</p>}
             </form>
@@ -276,6 +367,12 @@ export default function CartPage() {
                 <div className="flex justify-between text-emerald-600 text-sm">
                   <span>Discount (Offer)</span>
                   <span className="font-semibold">- ₹{offerEvaluation.offer_discount.toLocaleString('en-IN')}</span>
+                </div>
+              )}
+              {offerEvaluation?.coupon_discount > 0 && (
+                <div className="flex justify-between text-emerald-600 text-sm">
+                  <span>Coupon ({offerEvaluation?.applied_coupon?.code || appliedCoupon})</span>
+                  <span className="font-semibold">- ₹{parseFloat(offerEvaluation.coupon_discount).toLocaleString('en-IN')}</span>
                 </div>
               )}
               {!isLoggedIn && <form onSubmit={checkPincode} className="border-t border-gray-100 pt-4 space-y-2">

@@ -31,8 +31,10 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://backend.provokeplaytech.com" />
+        <link rel="preconnect" href="https://backend.provokeplaytech.com" crossOrigin="" />
         <link rel="dns-prefetch" href="https://backend.provokeplaytech.com" />
+        <link rel="preconnect" href="https://cly-pull-bunny.b-cdn.net" crossOrigin="" />
+        <link rel="dns-prefetch" href="https://cly-pull-bunny.b-cdn.net" />
       </head>
       <body className={`flex flex-col min-h-screen ${montserrat.variable} ${ledger.variable} font-sans`}>
         <ScrollReset />

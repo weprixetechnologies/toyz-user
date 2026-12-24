@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 export default function HeroCarousel({ banners }) {
   const [activeHero, setActiveHero] = useState(0);
-  const [mounted, setMounted] = useState(false);
+  const [preloadNext, setPreloadNext] = useState(false);
 
   const nextHero = () => {
     setActiveHero((prev) => (prev + 1) % (banners.length || 1));
@@ -17,8 +17,22 @@ export default function HeroCarousel({ banners }) {
   };
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
+    if (!banners || banners.length <= 1) return;
+    // Defer preloading the next slide until the browser is idle so the LCP image gets full bandwidth
+    let idleId;
+    let timerId;
+    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+      idleId = window.requestIdleCallback(() => setPreloadNext(true), { timeout: 2000 });
+    } else {
+      timerId = setTimeout(() => setPreloadNext(true), 1200);
+    }
+    return () => {
+      if (idleId && typeof window !== 'undefined' && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [banners]);
 
   useEffect(() => {
     if (!banners || banners.length <= 1) return;
@@ -32,7 +46,10 @@ export default function HeroCarousel({ banners }) {
     <section className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 mt-6">
       <div className="relative rounded-3xl overflow-hidden shadow-2xl group bg-gray-100">
         {banners.map((banner, idx) => {
-          if (idx !== 0 && !mounted) return null;
+          const nextIdx = (activeHero + 1) % banners.length;
+          const prevIdx = (activeHero - 1 + banners.length) % banners.length;
+          const shouldRender = idx === activeHero || (preloadNext && (idx === nextIdx || idx === prevIdx));
+          if (!shouldRender) return null;
 
           let bannerLink = (banner.link_url || '').trim();
           if (bannerLink.includes('localhost')) {
