@@ -114,7 +114,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
       aria-labelledby="homepage-reviews-heading"
       tabIndex={0}
       onKeyDown={handleKeyDown}
-      className="w-full bg-[#0A0A0C] text-white py-20 sm:py-24 overflow-hidden select-none focus:outline-none"
+      className="w-full bg-[#F4F5F7] border-y border-gray-200/80 text-[#111827] py-20 sm:py-24 overflow-hidden select-none focus:outline-none"
     >
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Heading Block */}
@@ -126,7 +126,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
           )}
           <h2
             id="homepage-reviews-heading"
-            className="font-display-sans mt-3 text-3xl sm:text-5xl lg:text-[54px] font-black uppercase tracking-tight text-white leading-[1.05]"
+            className="font-display-sans mt-3 text-3xl sm:text-5xl lg:text-[54px] font-black uppercase tracking-tight text-[#111827] leading-[1.05]"
           >
             {title}
           </h2>
@@ -172,7 +172,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
                 aria-hidden={!isVisible}
                 className="motion-reduce:transition-none"
               >
-                {/* Thin border wrapper for dark side cards matching the chamfered silhouette */}
+                {/* Thin border wrapper matching the chamfered silhouette */}
                 <div
                   style={{ clipPath: CHAMFER_CLIP }}
                   onClick={() => {
@@ -188,16 +188,16 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
                   }}
                   className={`w-full h-full p-[1px] ${
                     isActive
-                      ? 'bg-[#ECEEF0] shadow-[0_25px_70px_rgba(0,0,0,0.65)]'
-                      : 'bg-white/15 cursor-pointer hover:bg-white/25'
+                      ? 'bg-gray-200 shadow-[0_22px_55px_rgba(15,23,42,0.14)]'
+                      : 'bg-slate-300/80 cursor-pointer hover:bg-slate-400/80'
                   }`}
                 >
                   <article
                     style={{ clipPath: CHAMFER_CLIP }}
                     className={`w-full h-full p-7 sm:p-8 flex flex-col justify-between ${
                       isActive
-                        ? 'bg-[#ECEEF0] text-[#0F1115]'
-                        : 'bg-[#141418] text-white/90'
+                        ? 'bg-white text-[#0F1115]'
+                        : 'bg-[#E9ECEF] text-slate-700'
                     }`}
                   >
                     {/* Avatar Top-Left */}
@@ -206,7 +206,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
                         className={`w-12 h-12 rounded-md overflow-hidden flex items-center justify-center font-black text-sm shrink-0 ${
                           isActive
                             ? 'bg-[#17202A] text-white'
-                            : 'bg-white/10 text-white/80'
+                            : 'bg-slate-300 text-slate-700'
                         }`}
                       >
                         {review.avatar_url ? (
@@ -229,7 +229,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
                     {/* Quote Body */}
                     <blockquote
                       className={`text-[15px] sm:text-base font-bold leading-snug tracking-[-0.01em] line-clamp-6 ${
-                        isActive ? 'text-[#0F1115]' : 'text-white/85'
+                        isActive ? 'text-[#0F1115]' : 'text-slate-700'
                       }`}
                     >
                       &ldquo;{review.quote}&rdquo;
@@ -238,7 +238,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
                     {/* Attribution Footer */}
                     <footer
                       className={`text-xs sm:text-[13px] italic truncate ${
-                        isActive ? 'text-[#4B5563]' : 'text-white/55'
+                        isActive ? 'text-[#4B5563]' : 'text-slate-500'
                       }`}
                     >
                       - {review.author_name}
@@ -258,7 +258,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
               type="button"
               onClick={goPrev}
               aria-label="Previous review"
-              className="w-11 h-11 rounded-md border border-white/15 bg-white/[0.04] hover:bg-white/[0.14] text-white flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F51F2D]"
+              className="w-11 h-11 rounded-md border border-gray-300 bg-white hover:bg-[#17202A] hover:text-white hover:border-[#17202A] text-[#17202A] shadow-sm flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F51F2D]"
             >
               <ChevronLeft size={18} aria-hidden="true" />
             </button>
@@ -266,7 +266,7 @@ export default function ReviewsCarousel({ section = null, reviews = [] }) {
               type="button"
               onClick={goNext}
               aria-label="Next review"
-              className="w-11 h-11 rounded-md border border-white/15 bg-white/[0.04] hover:bg-white/[0.14] text-white flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F51F2D]"
+              className="w-11 h-11 rounded-md border border-gray-300 bg-white hover:bg-[#17202A] hover:text-white hover:border-[#17202A] text-[#17202A] shadow-sm flex items-center justify-center transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F51F2D]"
             >
               <ChevronRight size={18} aria-hidden="true" />
             </button>
